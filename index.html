@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>LinguistAI</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --ink: #1a1a2e;
+      --parchment: #faf7f2;
+      --gold: #c9a84c;
+      --gold-light: #f0d98a;
+      --sage: #4a7c59;
+      --terracotta: #c0533a;
+      --mist: #e8e2d9;
+      --shadow: rgba(26,26,46,0.12);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; overflow: hidden; }
+    body { font-family: 'DM Sans', sans-serif; background: var(--parchment); color: var(--ink); }
+
+    body::before {
+      content: ''; position: fixed; inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none; z-index: 0; opacity: 0.5;
+    }
+
+    /* ── HEADER ── */
+    header {
+      position: relative; z-index: 20;
+      background: var(--ink); border-bottom: 2px solid var(--gold);
+      padding: 0 1rem; height: 58px;
+      display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.25);
+    }
+    .logo {
+      font-family: 'Playfair Display', serif; font-size: 1.35rem; font-weight: 700;
+      color: var(--gold-light); display: flex; align-items: center; gap: 0.45rem; flex-shrink: 0;
+    }
+    .logo-icon {
+      width: 30px; height: 30px;
+      background: linear-gradient(135deg, var(--gold), var(--terracotta));
+      border-radius: 7px; display: flex; align-items: center; justify-content: center;
+      font-size: 0.95rem; box-shadow: 0 2px 8px rgba(201,168,76,0.4);
+    }
+    .logo-sub {
+      font-family: 'DM Sans', sans-serif; font-size: 0.58rem; font-weight: 400;
+      color: rgba(240,217,138,0.5); letter-spacing: 0.15em; text-transform: uppercase;
+      display: block; margin-top: -2px;
+    }
+    .header-right { display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0; }
+    .lang-badge {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--sage); box-shadow: 0 0 6px var(--sage);
+      animation: pulse 2.5s ease-in-out infinite;
+    }
+    select#langSelect {
+      appearance: none;
+      background: rgba(255,255,255,0.07); border: 1px solid rgba(201,168,76,0.35);
+      color: var(--gold-light); font-family: 'DM Sans', sans-serif;
+      font-size: 0.82rem; font-weight: 500;
+      padding: 0.38rem 1.9rem 0.38rem 0.7rem; border-radius: 7px;
+      cursor: pointer; outline: none; transition: border-color 0.2s, background 0.2s;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23c9a84c' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 0.55rem center; max-width: 130px;
+    }
+    select#langSelect:hover { border-color: var(--gold); background-color: rgba(255,255,255,0.1); }
+    select#langSelect option { background: var(--ink); color: var(--parchment); }
+
+    .icon-btn {
+      background: rgba(255,255,255,0.07); border: 1px solid rgba(201,168,76,0.3);
+      color: var(--gold-light); width: 36px; height: 36px; border-radius: 8px;
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
+      transition: background 0.2s, border-color 0.2s; flex-shrink: 0;
+    }
+    .icon-btn:hover { background: rgba(255,255,255,0.14); border-color: var(--gold); }
+    .icon-btn svg { width: 17px; height: 17px; }
+
+    .gear-wrap { position: relative; display: inline-flex; }
+    .key-indicator {
+      position: absolute; top: -3px; right: -3px;
+      width: 9px; height: 9px; border-radius: 50%;
+      border: 1.5px solid var(--ink); background: #bbb; transition: background 0.3s;
+    }
+    .key-indicator.set { background: var(--sage); box-shadow: 0 0 5px var(--sage); }
+
+    @keyframes pulse {
+      0%,100% { opacity:1; transform:scale(1); }
+      50% { opacity:0.6; transform:scale(0.8); }
+    }
+
+    /* ── APP BODY ── */
+    .app-body {
+      position: relative; z-index: 1;
+      display: flex; height: calc(100vh - 58px); overflow: hidden;
+    }
+
+    /* ── CHAT PANEL ── */
+    .chat-panel { flex: 1; display: flex; flex-direction: column; background: var(--parchment); min-width: 0; }
+
+    .chat-title-bar {
+      padding: 0.75rem 1.1rem; border-bottom: 1px solid var(--mist);
+      display: flex; align-items: center; gap: 0.6rem;
+      background: white; flex-shrink: 0;
+    }
+    .chat-title-bar .ai-dot {
+      width: 9px; height: 9px; border-radius: 50%;
+      background: var(--sage); box-shadow: 0 0 7px rgba(74,124,89,0.6);
+      animation: pulse 2s ease-in-out infinite;
+    }
+    .chat-title-bar h2 { font-family: 'Playfair Display', serif; font-size: 0.95rem; font-weight: 500; color: var(--ink); }
+    .chat-title-bar span.subtitle { font-size: 0.7rem; color: #999; margin-left: 0.25rem; }
+
+    /* no-key banner */
+    .no-key-banner {
+      background: #fff8ec; border-bottom: 1px solid rgba(201,168,76,0.35);
+      padding: 0.6rem 1rem; font-size: 0.78rem; color: #7a5a00;
+      display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0;
+    }
+    .no-key-banner button {
+      margin-left: auto; background: var(--gold); border: none; border-radius: 6px;
+      font-size: 0.73rem; font-weight: 600; color: var(--ink);
+      padding: 0.27rem 0.65rem; cursor: pointer; white-space: nowrap;
+    }
+
+    /* messages */
+    #messagesWindow {
+      flex: 1; overflow-y: auto; padding: 1.2rem 1rem;
+      display: flex; flex-direction: column; gap: 1rem;
+      /* NO scroll-behavior:smooth here — we use scrollTop directly for instant snap */
+    }
+    #messagesWindow::-webkit-scrollbar { width: 4px; }
+    #messagesWindow::-webkit-scrollbar-thumb { background: var(--mist); border-radius: 4px; }
+
+    .msg { display: flex; gap: 0.6rem; max-width: 88%; animation: fadeUp 0.28s ease; }
+    @keyframes fadeUp {
+      from { opacity:0; transform:translateY(8px); }
+      to   { opacity:1; transform:translateY(0); }
+    }
+    .msg.user { align-self: flex-end; flex-direction: row-reverse; }
+    .msg.ai   { align-self: flex-start; }
+
+    .msg-avatar {
+      width: 32px; height: 32px; border-radius: 9px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.78rem; flex-shrink: 0; margin-top: 2px;
+    }
+    .msg.ai .msg-avatar {
+      background: linear-gradient(135deg, var(--ink), #2d2d4e); color: var(--gold-light);
+      font-family: 'Playfair Display', serif; font-weight: 700;
+      border: 1px solid rgba(201,168,76,0.3);
+    }
+    .msg.user .msg-avatar {
+      background: linear-gradient(135deg, var(--gold), var(--terracotta)); color: white; font-size: 0.75rem;
+    }
+
+    .msg-bubble {
+      padding: 0.65rem 0.9rem; border-radius: 15px;
+      font-size: 0.875rem; line-height: 1.6; max-width: 100%;
+    }
+    .msg.ai .msg-bubble {
+      background: white; color: var(--ink); border: 1px solid var(--mist);
+      border-top-left-radius: 4px; box-shadow: 0 2px 8px var(--shadow);
+    }
+    .msg.user .msg-bubble { background: var(--ink); color: var(--parchment); border-top-right-radius: 4px; }
+
+    /* ── STRUCTURED AI RESPONSE SECTIONS ── */
+    .ai-section {
+      padding: 0.45rem 0.6rem; border-radius: 8px; margin-bottom: 0.5rem;
+    }
+    .ai-section:last-child { margin-bottom: 0; }
+    .ai-section-label {
+      font-size: 0.65rem; font-weight: 700; letter-spacing: 0.09em;
+      text-transform: uppercase; margin-bottom: 0.25rem; opacity: 0.65;
+    }
+    .ai-section-body { font-size: 0.875rem; line-height: 1.6; }
+
+    .section-correction { background: #fff8ec; border-left: 3px solid var(--gold); }
+    .section-correction .ai-section-label { color: #9a6f00; }
+
+    .section-reply { background: #f4f9f6; border-left: 3px solid var(--sage); }
+    .section-reply .ai-section-label { color: #2e5c3e; }
+
+    .section-newword { background: #f0f4ff; border-left: 3px solid #6a7fc8; }
+    .section-newword .ai-section-label { color: #3a4a8a; }
+
+    /* TTS speak button */
+    .msg-footer {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-top: 0.35rem;
+    }
+    .msg-time { font-size: 0.62rem; color: #bbb; }
+
+    .speak-btn {
+      background: none; border: none; cursor: pointer;
+      color: #ccc; padding: 2px 4px; border-radius: 5px;
+      display: flex; align-items: center; gap: 3px;
+      font-size: 0.62rem; transition: color 0.15s;
+      line-height: 1;
+    }
+    .speak-btn:hover { color: var(--gold); }
+    .speak-btn.speaking { color: var(--sage); }
+    .speak-btn svg { width: 13px; height: 13px; }
+
+    /* typing indicator */
+    .typing-indicator { display: none; align-self: flex-start; align-items: center; gap: 0.6rem; }
+    .typing-indicator.show { display: flex; }
+    .typing-dots {
+      display: flex; gap: 4px; background: white; border: 1px solid var(--mist);
+      padding: 0.55rem 0.8rem; border-radius: 13px; border-top-left-radius: 4px;
+    }
+    .typing-dots span {
+      width: 6px; height: 6px; border-radius: 50%; background: var(--gold);
+      animation: bounce 1.2s ease-in-out infinite;
+    }
+    .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes bounce {
+      0%,80%,100% { transform:translateY(0); opacity:0.5; }
+      40% { transform:translateY(-5px); opacity:1; }
+    }
+
+    /* input bar */
+    .input-bar {
+      border-top: 1px solid var(--mist); padding: 0.75rem 0.9rem;
+      background: white; display: flex; gap: 0.55rem; align-items: flex-end; flex-shrink: 0;
+    }
+    #chatInput {
+      flex: 1; font-family: 'DM Sans', sans-serif; font-size: 0.875rem; resize: none;
+      border: 1.5px solid var(--mist); border-radius: 11px;
+      padding: 0.6rem 0.9rem; color: var(--ink); background: var(--parchment);
+      outline: none; transition: border-color 0.2s;
+      min-height: 42px; max-height: 120px; line-height: 1.5;
+    }
+    #chatInput:focus { border-color: var(--gold); }
+    #chatInput::placeholder { color: #bbb; }
+    #chatInput:disabled { opacity: 0.55; }
+    #sendBtn {
+      width: 42px; height: 42px; border-radius: 11px; background: var(--ink);
+      border: none; cursor: pointer; display: flex; align-items: center; justify-content: center;
+      color: var(--gold-light); transition: background 0.2s, transform 0.15s; flex-shrink: 0;
+    }
+    #sendBtn:hover:not(:disabled) { background: #2d2d4e; transform: scale(1.04); }
+    #sendBtn:disabled { opacity: 0.5; cursor: not-allowed; }
+    #sendBtn svg { width: 17px; height: 17px; }
+
+    /* ── ERROR CARD ── */
+    .error-card {
+      background: #fff4f2; border: 1px solid rgba(192,83,58,0.3);
+      border-left: 4px solid var(--terracotta);
+      border-radius: 12px; padding: 0.8rem 1rem;
+      font-size: 0.82rem; line-height: 1.55;
+    }
+    .error-card .error-title {
+      font-weight: 700; color: var(--terracotta);
+      display: flex; align-items: center; gap: 0.4rem;
+      margin-bottom: 0.4rem; font-size: 0.85rem;
+    }
+    .error-card .error-type {
+      display: inline-block; font-size: 0.65rem; font-weight: 700;
+      letter-spacing: 0.08em; text-transform: uppercase;
+      background: rgba(192,83,58,0.12); color: var(--terracotta);
+      border-radius: 4px; padding: 1px 6px; margin-bottom: 0.35rem;
+    }
+    .error-card .error-detail { color: #6b3a30; margin-bottom: 0.45rem; }
+    .error-card .error-fix { color: #444; }
+    .error-card .error-fix strong { color: var(--ink); }
+    .error-card a { color: var(--gold); text-decoration: underline; }
+
+    /* ── SIDEBAR ── */
+    .sidebar {
+      width: 260px; flex-shrink: 0; background: white;
+      display: flex; flex-direction: column; border-left: 1px solid var(--mist);
+      transition: transform 0.3s ease;
+    }
+    @media (max-width: 640px) {
+      .sidebar {
+        position: absolute; right: 0; top: 0; bottom: 0; z-index: 15;
+        transform: translateX(100%); box-shadow: -4px 0 20px rgba(0,0,0,0.15);
+        width: min(82vw, 300px);
+      }
+      .sidebar.open { transform: translateX(0); }
+      .sidebar-overlay { display: none; position: absolute; inset: 0; z-index: 14; background: rgba(0,0,0,0.3); }
+      .sidebar-overlay.show { display: block; }
+    }
+    .sidebar-header {
+      padding: 1rem 1.1rem 0.75rem; border-bottom: 1px solid var(--mist);
+      display: flex; align-items: flex-start; justify-content: space-between;
+    }
+    .sidebar-header-left h3 {
+      font-family: 'Playfair Display', serif; font-size: 1rem; font-weight: 700; color: var(--ink);
+      display: flex; align-items: center; gap: 0.4rem;
+    }
+    .sidebar-header-left p { font-size: 0.7rem; color: #aaa; margin-top: 0.2rem; }
+    .vocab-count { background: var(--ink); color: var(--gold-light); font-size: 0.65rem; font-weight: 600; padding: 1px 6px; border-radius: 20px; margin-left: 0.3rem; }
+    .sidebar-close {
+      background: none; border: none; cursor: pointer; color: #bbb;
+      font-size: 1.3rem; line-height: 1; padding: 2px 4px; border-radius: 5px;
+      transition: color 0.15s; display: none;
+    }
+    @media (max-width: 640px) { .sidebar-close { display: block; } }
+    .sidebar-close:hover { color: var(--terracotta); }
+
+    .vocab-add { padding: 0.65rem 0.9rem; border-bottom: 1px solid var(--mist); display: flex; gap: 0.45rem; }
+    #vocabInput {
+      flex: 1; font-family: 'DM Sans', sans-serif; font-size: 0.8rem;
+      border: 1.5px solid var(--mist); border-radius: 7px;
+      padding: 0.4rem 0.65rem; color: var(--ink); background: var(--parchment);
+      outline: none; transition: border-color 0.2s;
+    }
+    #vocabInput:focus { border-color: var(--gold); }
+    #vocabInput::placeholder { color: #ccc; }
+    #addVocabBtn {
+      background: var(--gold); border: none; border-radius: 7px; width: 32px; height: 32px;
+      cursor: pointer; font-size: 1.1rem; color: var(--ink);
+      display: flex; align-items: center; justify-content: center;
+      transition: background 0.2s, transform 0.15s; flex-shrink: 0;
+    }
+    #addVocabBtn:hover { background: var(--gold-light); transform: scale(1.05); }
+
+    #vocabList {
+      flex: 1; overflow-y: auto; padding: 0.55rem 0.75rem;
+      display: flex; flex-direction: column; gap: 0.35rem;
+    }
+    #vocabList::-webkit-scrollbar { width: 3px; }
+    #vocabList::-webkit-scrollbar-thumb { background: var(--mist); border-radius: 3px; }
+    .vocab-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0.5rem 0.75rem; border-radius: 9px; background: var(--parchment);
+      border: 1px solid transparent; transition: border-color 0.15s; animation: fadeUp 0.25s ease;
+    }
+    .vocab-item:hover { border-color: var(--mist); }
+    .vocab-item-left { display: flex; align-items: center; gap: 0.5rem; }
+    .vocab-bullet { width: 5px; height: 5px; border-radius: 50%; background: var(--gold); flex-shrink: 0; }
+    .vocab-word { font-size: 0.83rem; font-weight: 500; color: var(--ink); }
+    .vocab-lang-tag { font-size: 0.6rem; color: #bbb; }
+    .vocab-del {
+      background: none; border: none; cursor: pointer; color: #ccc;
+      font-size: 0.83rem; padding: 2px 4px; border-radius: 4px; opacity: 0; transition: color 0.15s;
+    }
+    .vocab-item:hover .vocab-del { opacity: 1; }
+    .vocab-del:hover { color: var(--terracotta); }
+    .vocab-empty { text-align: center; padding: 1.8rem 1rem; color: #ccc; font-size: 0.78rem; line-height: 1.65; }
+    .vocab-empty .empty-icon { font-size: 1.7rem; margin-bottom: 0.4rem; }
+    .sidebar-footer { padding: 0.45rem 1rem; border-top: 1px solid var(--mist); text-align: center; font-size: 0.6rem; color: #ccc; }
+
+    /* ── SETTINGS MODAL ── */
+    .modal-backdrop {
+      display: none; position: fixed; inset: 0; z-index: 100;
+      background: rgba(0,0,0,0.55);
+      align-items: center; justify-content: center; padding: 1rem;
+      backdrop-filter: blur(3px);
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: white; border-radius: 18px; padding: 1.6rem;
+      width: 100%; max-width: 420px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+      animation: modalIn 0.25s ease;
+    }
+    @keyframes modalIn {
+      from { opacity:0; transform:scale(0.93) translateY(10px); }
+      to   { opacity:1; transform:scale(1) translateY(0); }
+    }
+    .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.1rem; }
+    .modal-title { font-family: 'Playfair Display', serif; font-size: 1.15rem; font-weight: 700; color: var(--ink); display: flex; align-items: center; gap: 0.45rem; }
+    .modal-close { background: none; border: none; cursor: pointer; color: #bbb; font-size: 1.4rem; line-height: 1; padding: 2px 6px; border-radius: 6px; transition: color 0.15s; }
+    .modal-close:hover { color: var(--terracotta); }
+    .modal label { display: block; font-size: 0.78rem; font-weight: 600; color: var(--ink); letter-spacing: 0.04em; margin-bottom: 0.45rem; }
+    .api-input-wrap { position: relative; margin-bottom: 0.55rem; }
+    .api-input-wrap input {
+      width: 100%; font-family: 'DM Sans', sans-serif; font-size: 0.85rem;
+      border: 1.5px solid var(--mist); border-radius: 10px;
+      padding: 0.65rem 2.6rem 0.65rem 0.9rem; color: var(--ink); background: var(--parchment);
+      outline: none; transition: border-color 0.2s; letter-spacing: 0.03em;
+    }
+    .api-input-wrap input:focus { border-color: var(--gold); }
+    .api-input-wrap input::placeholder { color: #ccc; letter-spacing: 0; }
+    .eye-btn {
+      position: absolute; right: 0.7rem; top: 50%; transform: translateY(-50%);
+      background: none; border: none; cursor: pointer; color: #bbb; padding: 4px; transition: color 0.15s;
+    }
+    .eye-btn:hover { color: var(--ink); }
+    .eye-btn svg { width: 16px; height: 16px; display: block; }
+    .modal-hint { font-size: 0.72rem; color: #aaa; margin-bottom: 1.1rem; line-height: 1.55; }
+    .modal-hint a { color: var(--gold); text-decoration: underline; }
+    .modal-status { font-size: 0.75rem; min-height: 1.1rem; margin-bottom: 0.75rem; font-weight: 500; }
+    .modal-status.ok  { color: var(--sage); }
+    .modal-status.err { color: var(--terracotta); }
+    .modal-actions { display: flex; gap: 0.6rem; }
+    .btn-save {
+      flex: 1; background: var(--ink); color: var(--gold-light); border: none; border-radius: 10px;
+      font-family: 'DM Sans', sans-serif; font-size: 0.88rem; font-weight: 600;
+      padding: 0.65rem 1rem; cursor: pointer; transition: background 0.2s;
+    }
+    .btn-save:hover { background: #2d2d4e; }
+    .btn-clear {
+      background: none; color: var(--terracotta); border: 1.5px solid rgba(192,83,58,0.35); border-radius: 10px;
+      font-family: 'DM Sans', sans-serif; font-size: 0.82rem; font-weight: 500;
+      padding: 0.65rem 0.9rem; cursor: pointer; transition: border-color 0.2s, background 0.2s;
+    }
+    .btn-clear:hover { border-color: var(--terracotta); background: #fff4f2; }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════ HEADER ═══════════ -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">✦</div>
+    <div>LinguistAI<span class="logo-sub">7,168 languages in progress</span></div>
+  </div>
+
+  <div class="header-right">
+    <div class="lang-badge"></div>
+    <select id="langSelect" onchange="handleLangChange(this.value)">
+      <option value="English">🇬🇧 English</option>
+      <option value="Japanese">🇯🇵 Japanese</option>
+      <option value="Bengali">🇧🇩 Bengali</option>
+      <option value="Spanish">🇪🇸 Spanish</option>
+    </select>
+
+    <button class="icon-btn" onclick="toggleSidebar()" title="My Vocabulary" aria-label="Vocabulary">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+      </svg>
+    </button>
+
+    <div class="gear-wrap">
+      <button class="icon-btn" onclick="openSettings()" title="Settings" aria-label="Settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </button>
+      <div class="key-indicator" id="keyIndicator"></div>
+    </div>
+  </div>
+</header>
+
+<!-- ═══════════ APP BODY ═══════════ -->
+<div class="app-body">
+
+  <!-- Chat Panel -->
+  <div class="chat-panel">
+    <div class="chat-title-bar">
+      <div class="ai-dot"></div>
+      <h2>Chat with AI Tutor</h2>
+      <span class="subtitle" id="activeLangLabel">— English</span>
+    </div>
+
+    <div class="no-key-banner" id="noKeyBanner" style="display:none;">
+      ⚠️ No API key — tap ⚙️ to add yours.
+      <button onclick="openSettings()">Add Key</button>
+    </div>
+
+    <div id="messagesWindow">
+      <div class="msg ai">
+        <div class="msg-avatar">L</div>
+        <div>
+          <div class="msg-bubble">
+            <div class="ai-section section-reply">
+              <div class="ai-section-label">Welcome</div>
+              <div class="ai-section-body">Hello! 👋 I'm your <strong>LinguistAI</strong> tutor. Select a language above, tap ⚙️ to add your Gemini key, then start chatting. Every response includes a grammar check, a full reply, and a new word to learn!</div>
+            </div>
+          </div>
+          <div class="msg-footer">
+            <span class="msg-time">Just now</span>
+            <button class="speak-btn" onclick="speakText(this, 'Hello! I am your LinguistAI tutor. Select a language above, tap the gear icon to add your Gemini key, then start chatting. Every response includes a grammar check, a full reply, and a new word to learn!')" title="Read aloud">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+              Speak
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="typing-indicator" id="typingIndicator">
+      <div class="msg-avatar" style="width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,#1a1a2e,#2d2d4e);color:#f0d98a;font-family:'Playfair Display',serif;font-weight:700;font-size:0.75rem;border:1px solid rgba(201,168,76,0.3);display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-left:1rem;">L</div>
+      <div class="typing-dots"><span></span><span></span><span></span></div>
+    </div>
+
+    <div class="input-bar">
+      <textarea id="chatInput" rows="1" placeholder="Type your message…"
+        onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+      <button id="sendBtn" onclick="sendMessage()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Mobile dim overlay -->
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+  <!-- Vocabulary Sidebar -->
+  <div class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-header-left">
+        <h3>📖 My Vocabulary <span class="vocab-count" id="vocabCount">0</span></h3>
+        <p>Save words as you learn them</p>
+      </div>
+      <button class="sidebar-close" onclick="toggleSidebar()" aria-label="Close">×</button>
+    </div>
+    <div class="vocab-add">
+      <input type="text" id="vocabInput" placeholder="Add a word…"
+        onkeydown="if(event.key==='Enter') addVocabWord()"/>
+      <button id="addVocabBtn" onclick="addVocabWord()" title="Add word">+</button>
+    </div>
+    <div id="vocabList">
+      <div class="vocab-empty" id="vocabEmpty">
+        <div class="empty-icon">🌱</div>
+        Your vocabulary list is empty.<br/>Start chatting and save words here!
+      </div>
+    </div>
+    <div class="sidebar-footer">Tap × on any word to remove it</div>
+  </div>
+
+</div><!-- /.app-body -->
+
+
+<!-- ═══════════ SETTINGS MODAL ═══════════ -->
+<div class="modal-backdrop" id="settingsModal" onclick="handleBackdropClick(event)">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-header">
+      <div class="modal-title">⚙️ <span id="modalTitle">Settings</span></div>
+      <button class="modal-close" onclick="closeSettings()" aria-label="Close">×</button>
+    </div>
+    <label for="apiKeyInput">Gemini API Key</label>
+    <div class="api-input-wrap">
+      <input type="password" id="apiKeyInput"
+        placeholder="Paste your key here (AIza…)"
+        autocomplete="off" autocorrect="off" spellcheck="false"/>
+      <button class="eye-btn" onclick="toggleEye()" aria-label="Toggle visibility">
+        <svg id="eyeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/>
+          <line x1="1" y1="1" x2="23" y2="23"/>
+        </svg>
+      </button>
+    </div>
+    <div class="modal-hint">
+      Get a free key at <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">Google AI Studio →</a><br/>
+      Your key is saved only in <em>this browser</em> (localStorage) and is sent only to Google's API.
+    </div>
+    <div class="modal-status" id="modalStatus"></div>
+    <div class="modal-actions">
+      <button class="btn-save" onclick="saveApiKey()">💾 Save Key</button>
+      <button class="btn-clear" onclick="clearApiKey()">Remove</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ═══════════ SCRIPT ═══════════ -->
+<script>
+  // ────────────────────────────────────────
+  //  CONFIG
+  // ────────────────────────────────────────
+  const LS_KEY     = 'linguistai_gemini_key';
+  const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent';
+
+  // ────────────────────────────────────────
+  //  STATE
+  // ────────────────────────────────────────
+  let currentLang = 'English';
+  let vocabWords  = [];
+  let conversationHistory = [];
+  let eyeVisible  = false;
+  let currentUtterance = null; // for TTS tracking
+
+  // ────────────────────────────────────────
+  //  SYSTEM PROMPT  — structured 3-section format
+  // ────────────────────────────────────────
+  function buildSystemPrompt(lang) {
+    return `You are LinguistAI, a warm, encouraging, and professional language tutor.
+The student is currently learning: ${lang}.
+
+YOU MUST ALWAYS reply using EXACTLY this three-part structure, with these exact labels on their own lines:
+
+CORRECTION:
+(If the student's message has a grammar, spelling, or punctuation error, show: "[wrong] → [correct]" and briefly explain why. If there are no errors, write "✅ No errors — great job!")
+
+REPLY:
+(Your main tutoring response — answer their question, explain the concept, or have a natural conversation. 3–5 sentences. Friendly and encouraging.)
+
+NEW WORD:
+(Introduce exactly ONE new word in ${lang} that is relevant to this conversation. Format: [word] ([pronunciation]) — [meaning]. Then give one example sentence.)
+
+Rules:
+- Never skip any section. All three must appear every time.
+- Keep each section concise.
+- Never use asterisks for bold in the CORRECTION or NEW WORD lines — write plainly.
+- Maintain a warm, patient, motivating tone throughout.`;
+  }
+
+  // ────────────────────────────────────────
+  //  API KEY
+  // ────────────────────────────────────────
+  function getApiKey() { return localStorage.getItem(LS_KEY) || ''; }
+
+  function updateKeyIndicator() {
+    const has = !!getApiKey();
+    document.getElementById('keyIndicator').classList.toggle('set', has);
+    document.getElementById('noKeyBanner').style.display = has ? 'none' : 'flex';
+  }
+
+  // ────────────────────────────────────────
+  //  SETTINGS MODAL
+  // ────────────────────────────────────────
+  function openSettings() {
+    const input  = document.getElementById('apiKeyInput');
+    const status = document.getElementById('modalStatus');
+    input.value  = getApiKey();
+    input.type   = 'password';
+    eyeVisible   = false;
+    updateEyeIcon();
+    status.textContent = '';
+    status.className   = 'modal-status';
+    document.getElementById('settingsModal').classList.add('open');
+    setTimeout(() => input.focus(), 150);
+  }
+
+  function closeSettings() {
+    document.getElementById('settingsModal').classList.remove('open');
+  }
+
+  function handleBackdropClick(e) {
+    if (e.target === document.getElementById('settingsModal')) closeSettings();
+  }
+
+  function saveApiKey() {
+    const key    = document.getElementById('apiKeyInput').value.trim();
+    const status = document.getElementById('modalStatus');
+    if (!key) {
+      status.textContent = '⚠️ Please paste your API key first.';
+      status.className   = 'modal-status err'; return;
+    }
+    if (!key.startsWith('AIza')) {
+      status.textContent = '⚠️ Gemini keys start with "AIza" — check you copied the full key.';
+      status.className   = 'modal-status err'; return;
+    }
+    localStorage.setItem(LS_KEY, key);
+    status.textContent = '✅ Key saved! You\'re ready to chat.';
+    status.className   = 'modal-status ok';
+    updateKeyIndicator();
+    setTimeout(closeSettings, 1100);
+  }
+
+  function clearApiKey() {
+    localStorage.removeItem(LS_KEY);
+    document.getElementById('apiKeyInput').value = '';
+    const status = document.getElementById('modalStatus');
+    status.textContent = 'Key removed.';
+    status.className   = 'modal-status';
+    updateKeyIndicator();
+  }
+
+  function toggleEye() {
+    eyeVisible = !eyeVisible;
+    document.getElementById('apiKeyInput').type = eyeVisible ? 'text' : 'password';
+    updateEyeIcon();
+  }
+
+  function updateEyeIcon() {
+    document.getElementById('eyeIcon').innerHTML = eyeVisible
+      ? `<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>`
+      : `<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/>
+         <line x1="1" y1="1" x2="23" y2="23"/>`;
+  }
+
+  // ────────────────────────────────────────
+  //  SIDEBAR TOGGLE
+  // ────────────────────────────────────────
+  function toggleSidebar() {
+    document.getElementById('sidebar').classList.toggle('open');
+    document.getElementById('sidebarOverlay').classList.toggle('show');
+  }
+
+  // ────────────────────────────────────────
+  //  HELPERS
+  // ────────────────────────────────────────
+  function getTime() {
+    return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function autoResize(el) {
+    el.style.height = 'auto';
+    el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+  }
+
+  function handleKey(e) {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+  }
+
+  function setInputsDisabled(d) {
+    document.getElementById('chatInput').disabled = d;
+    document.getElementById('sendBtn').disabled   = d;
+  }
+
+  // Auto-scroll to bottom — works on mobile too
+  function scrollToBottom() {
+    const win = document.getElementById('messagesWindow');
+    // requestAnimationFrame ensures DOM has painted before we measure
+    requestAnimationFrame(() => { win.scrollTop = win.scrollHeight; });
+  }
+
+  // Strip HTML tags to get plain text for TTS
+  function stripHtml(html) {
+    const tmp = document.createElement('div');
+    tmp.innerHTML = html;
+    return tmp.textContent || tmp.innerText || '';
+  }
+
+  // Bold markdown → HTML, line breaks → <br>
+  function formatText(t) {
+    return t
+      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*(.*?)\*/g,     '<em>$1</em>');
+  }
+
+  // ────────────────────────────────────────
+  //  PARSE AI RESPONSE → 3 sections
+  // ────────────────────────────────────────
+  function parseAiResponse(raw) {
+    // Match the three labelled sections (case-insensitive, multiline)
+    const corrMatch  = raw.match(/CORRECTION:\s*([\s\S]*?)(?=\nREPLY:|\nNEW WORD:|$)/i);
+    const replyMatch = raw.match(/REPLY:\s*([\s\S]*?)(?=\nNEW WORD:|$)/i);
+    const wordMatch  = raw.match(/NEW WORD:\s*([\s\S]*?)$/i);
+
+    return {
+      correction : corrMatch  ? corrMatch[1].trim()  : null,
+      reply      : replyMatch ? replyMatch[1].trim()  : raw.trim(),
+      newWord    : wordMatch  ? wordMatch[1].trim()   : null,
+    };
+  }
+
+  function buildAiBubble(raw) {
+    const { correction, reply, newWord } = parseAiResponse(raw);
+
+    // Plain text version for TTS (all three sections)
+    const plainText = [
+      correction ? 'Correction: ' + correction : '',
+      'Reply: ' + reply,
+      newWord    ? 'New word: ' + newWord      : ''
+    ].filter(Boolean).join('. ');
+
+    // HTML version
+    let html = '';
+
+    if (correction) {
+      html += `<div class="ai-section section-correction">
+        <div class="ai-section-label">✏️ Correction</div>
+        <div class="ai-section-body">${formatText(correction).replace(/\n/g,'<br>')}</div>
+      </div>`;
+    }
+
+    html += `<div class="ai-section section-reply">
+      <div class="ai-section-label">💬 Reply</div>
+      <div class="ai-section-body">${formatText(reply).replace(/\n/g,'<br>')}</div>
+    </div>`;
+
+    if (newWord) {
+      html += `<div class="ai-section section-newword">
+        <div class="ai-section-label">📚 New Word</div>
+        <div class="ai-section-body">${formatText(newWord).replace(/\n/g,'<br>')}</div>
+      </div>`;
+    }
+
+    return { html, plainText, newWord };
+  }
+
+  // ────────────────────────────────────────
+  //  TEXT-TO-SPEECH
+  // ────────────────────────────────────────
+  // Map our language names to BCP-47 codes for better TTS voices
+  const langToLocale = {
+    English:  'en-US',
+    Japanese: 'ja-JP',
+    Bengali:  'bn-BD',
+    Spanish:  'es-ES',
+  };
+
+  function speakText(btn, plainText) {
+    if (!('speechSynthesis' in window)) {
+      alert('Sorry, your browser doesn\'t support text-to-speech.');
+      return;
+    }
+
+    // If already speaking this button's text, stop it
+    if (btn.classList.contains('speaking')) {
+      window.speechSynthesis.cancel();
+      btn.classList.remove('speaking');
+      return;
+    }
+
+    // Stop any currently running speech
+    window.speechSynthesis.cancel();
+    document.querySelectorAll('.speak-btn.speaking').forEach(b => b.classList.remove('speaking'));
+
+    const utterance = new SpeechSynthesisUtterance(plainText);
+    utterance.lang = langToLocale[currentLang] || 'en-US';
+    utterance.rate = 0.92;
+    utterance.pitch = 1;
+
+    // Try to pick a voice matching the language
+    const voices = window.speechSynthesis.getVoices();
+    const match  = voices.find(v => v.lang.startsWith(utterance.lang.split('-')[0]));
+    if (match) utterance.voice = match;
+
+    utterance.onstart = () => btn.classList.add('speaking');
+    utterance.onend   = () => btn.classList.remove('speaking');
+    utterance.onerror = () => btn.classList.remove('speaking');
+
+    window.speechSynthesis.speak(utterance);
+    currentUtterance = utterance;
+  }
+
+  // ────────────────────────────────────────
+  //  LANGUAGE SWITCH
+  // ────────────────────────────────────────
+  function handleLangChange(lang) {
+    currentLang = lang;
+    document.getElementById('activeLangLabel').textContent = '— ' + lang;
+    conversationHistory = [];
+    const msgs = {
+      English:  "Switched to English mode 🇬🇧 — let's chat! I'll check your grammar, answer your questions, and teach you a new word every message.",
+      Japanese: "日本語モードに切り替えました 🇯🇵 Let's learn Japanese together!",
+      Bengali:  "বাংলা মোডে স্বাগতম 🇧🇩 Switched to Bengali tutor mode!",
+      Spanish:  "¡Modo Español activado! 🇪🇸 ¡Vamos a aprender juntos!"
+    };
+    appendMessage('ai', msgs[lang] || `Switched to ${lang} mode!`, msgs[lang] || `Switched to ${lang} mode!`);
+  }
+
+  // ────────────────────────────────────────
+  //  APPEND MESSAGE BUBBLE
+  // ────────────────────────────────────────
+  function appendMessage(role, htmlContent, plainTextForTTS) {
+    const win  = document.getElementById('messagesWindow');
+    const wrap = document.createElement('div');
+    wrap.className = `msg ${role}`;
+
+    const av = document.createElement('div');
+    av.className   = 'msg-avatar';
+    av.textContent = role === 'ai' ? 'L' : '✦';
+
+    const inner  = document.createElement('div');
+
+    const bubble = document.createElement('div');
+    bubble.className = 'msg-bubble';
+    bubble.innerHTML  = htmlContent;
+
+    const footer = document.createElement('div');
+    footer.className = 'msg-footer';
+
+    const time = document.createElement('span');
+    time.className   = 'msg-time';
+    time.textContent = getTime();
+    footer.appendChild(time);
+
+    // Add speak button only to AI messages
+    if (role === 'ai') {
+      const ttsText = plainTextForTTS || stripHtml(htmlContent);
+      // Escape single quotes for inline onclick
+      const escaped = ttsText.replace(/'/g, "\\'").replace(/\n/g, ' ');
+      const speakBtnEl = document.createElement('button');
+      speakBtnEl.className = 'speak-btn';
+      speakBtnEl.title     = 'Read aloud';
+      speakBtnEl.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg> Speak`;
+      speakBtnEl.addEventListener('click', () => speakText(speakBtnEl, ttsText));
+      footer.appendChild(speakBtnEl);
+    }
+
+    inner.appendChild(bubble);
+    inner.appendChild(footer);
+    wrap.appendChild(av);
+    wrap.appendChild(inner);
+    win.appendChild(wrap);
+
+    // ── AUTO-SCROLL (reliable on mobile) ──
+    scrollToBottom();
+  }
+
+  function appendErrorCard(title, type, detail, fix, link) {
+    const win  = document.getElementById('messagesWindow');
+    const wrap = document.createElement('div');
+    wrap.className = 'msg ai';
+
+    const av = document.createElement('div');
+    av.className = 'msg-avatar';
+    av.textContent = 'L';
+
+    const inner = document.createElement('div');
+    inner.style.maxWidth = '100%';
+
+    const card = document.createElement('div');
+    card.className = 'error-card';
+    card.innerHTML = `
+      <div class="error-title">⚠️ ${title}</div>
+      <div class="error-type">${type}</div>
+      <div class="error-detail">${detail}</div>
+      <div class="error-fix">${fix}${link ? ` <a href="${link}" target="_blank" rel="noopener">→ Open</a>` : ''}</div>
+    `;
+
+    const footer = document.createElement('div');
+    footer.className = 'msg-footer';
+    const t = document.createElement('span');
+    t.className = 'msg-time'; t.textContent = getTime();
+    footer.appendChild(t);
+
+    inner.appendChild(card);
+    inner.appendChild(footer);
+    wrap.appendChild(av);
+    wrap.appendChild(inner);
+    win.appendChild(wrap);
+    scrollToBottom();
+  }
+
+  function showTyping(show) {
+    document.getElementById('typingIndicator').classList.toggle('show', show);
+    scrollToBottom();
+  }
+
+  // ────────────────────────────────────────
+  //  DIAGNOSE ERROR — clear human-readable messages
+  // ────────────────────────────────────────
+  function diagnoseError(err, statusCode) {
+    const msg = (err.message || '').toLowerCase();
+
+    if (!getApiKey()) {
+      return {
+        title:  'No API Key',
+        type:   'MISSING KEY',
+        detail: 'You haven\'t saved a Gemini API key yet.',
+        fix:    '<strong>Fix:</strong> Tap the ⚙️ gear icon → paste your key → Save.',
+        link:   null
+      };
+    }
+
+    if (statusCode === 400 || msg.includes('api_key_invalid') || msg.includes('invalid') || msg.includes('bad request')) {
+      return {
+        title:  'Invalid API Key',
+        type:   'API KEY ERROR',
+        detail: 'Google rejected your key. It may be wrong, expired, or not yet activated.',
+        fix:    '<strong>Fix:</strong> Tap ⚙️, delete the current key, paste a fresh one from Google AI Studio.',
+        link:   'https://aistudio.google.com/app/apikey'
+      };
+    }
+
+    if (statusCode === 403 || msg.includes('403') || msg.includes('forbidden') || msg.includes('permission')) {
+      return {
+        title:  'Access Denied',
+        type:   'PERMISSION ERROR',
+        detail: 'Your API key doesn\'t have permission to use this model.',
+        fix:    '<strong>Fix:</strong> Make sure the Gemini API is enabled in your Google Cloud project.',
+        link:   'https://aistudio.google.com/app/apikey'
+      };
+    }
+
+    if (statusCode === 429 || msg.includes('429') || msg.includes('quota') || msg.includes('rate limit')) {
+      return {
+        title:  'Rate Limit Reached',
+        type:   'QUOTA ERROR',
+        detail: 'You\'ve sent too many requests in a short time. The free tier has limits.',
+        fix:    '<strong>Fix:</strong> Wait 30–60 seconds and try again.',
+        link:   null
+      };
+    }
+
+    if (statusCode === 503 || msg.includes('503') || msg.includes('overloaded') || msg.includes('unavailable')) {
+      return {
+        title:  'Server Busy',
+        type:   'SERVER ERROR',
+        detail: 'Google\'s servers are temporarily overloaded.',
+        fix:    '<strong>Fix:</strong> Wait a moment and try again.',
+        link:   null
+      };
+    }
+
+    if (msg.includes('failed to fetch') || msg.includes('networkerror') || msg.includes('load failed') || msg.includes('network')) {
+      return {
+        title:  'No Internet Connection',
+        type:   'CONNECTION ERROR',
+        detail: 'The app couldn\'t reach Google\'s servers.',
+        fix:    '<strong>Fix:</strong> Check your Wi-Fi or mobile data and try again.',
+        link:   null
+      };
+    }
+
+    // Generic fallback
+    return {
+      title:  'Something Went Wrong',
+      type:   'UNKNOWN ERROR',
+      detail: err.message || 'An unexpected error occurred.',
+      fix:    '<strong>Fix:</strong> Try again. If it keeps failing, tap ⚙️ to check your API key.',
+      link:   null
+    };
+  }
+
+  // ────────────────────────────────────────
+  //  SEND MESSAGE → GEMINI
+  // ────────────────────────────────────────
+  async function sendMessage() {
+    const apiKey = getApiKey();
+
+    if (!apiKey) {
+      appendErrorCard(
+        'No API Key',
+        'MISSING KEY',
+        'You haven\'t saved a Gemini API key yet.',
+        '<strong>Fix:</strong> Tap the ⚙️ gear icon → paste your key → Save.',
+        'https://aistudio.google.com/app/apikey'
+      );
+      openSettings();
+      return;
+    }
+
+    const input = document.getElementById('chatInput');
+    const text  = input.value.trim();
+    if (!text) return;
+
+    appendMessage('user', text, text);
+    input.value = '';
+    input.style.height = 'auto';
+    conversationHistory.push({ role: 'user', parts: [{ text }] });
+
+    setInputsDisabled(true);
+    showTyping(true);
+
+    let statusCode = 0;
+
+    try {
+      const res = await fetch(`${GEMINI_URL}?key=${apiKey}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          system_instruction: { parts: [{ text: buildSystemPrompt(currentLang) }] },
+          contents: conversationHistory,
+          generationConfig: { temperature: 0.7, maxOutputTokens: 1024 }
+        })
+      });
+
+      statusCode = res.status;
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data?.error?.message || `HTTP ${res.status}`);
+      }
+
+      const aiRaw = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!aiRaw) throw new Error('Empty response from Gemini.');
+
+      conversationHistory.push({ role: 'model', parts: [{ text: aiRaw }] });
+
+      showTyping(false);
+
+      const { html, plainText, newWord } = buildAiBubble(aiRaw);
+      appendMessage('ai', html, plainText);
+
+      // Suggest saving the new word
+      if (newWord) {
+        const wordOnly = newWord.split(/[\s(—–]/)[0].trim();
+        if (wordOnly.length > 0) {
+          setTimeout(() => {
+            appendMessage('ai',
+              `<div class="ai-section section-newword" style="margin:0"><div class="ai-section-body">💾 Want to save <strong>"${wordOnly}"</strong> to your vocabulary list? Type it in the sidebar and tap ➕!</div></div>`,
+              `Want to save "${wordOnly}" to your vocabulary list?`
+            );
+          }, 800);
+        }
+      }
+
+    } catch (err) {
+      showTyping(false);
+      const diag = diagnoseError(err, statusCode);
+      appendErrorCard(diag.title, diag.type, diag.detail, diag.fix, diag.link);
+      console.error('Gemini error:', err);
+    } finally {
+      setInputsDisabled(false);
+      // Don't steal focus on mobile (keeps keyboard from hiding)
+      if (window.innerWidth > 640) {
+        document.getElementById('chatInput').focus();
+      }
+    }
+  }
+
+  // ────────────────────────────────────────
+  //  VOCABULARY
+  // ────────────────────────────────────────
+  function addVocabWord() {
+    const input = document.getElementById('vocabInput');
+    const word  = input.value.trim();
+    if (!word) return;
+    vocabWords.push({ word, lang: currentLang, id: Date.now() });
+    input.value = '';
+    renderVocab();
+  }
+
+  function removeVocabWord(id) {
+    vocabWords = vocabWords.filter(w => w.id !== id);
+    renderVocab();
+  }
+
+  function renderVocab() {
+    const list  = document.getElementById('vocabList');
+    const empty = document.getElementById('vocabEmpty');
+    document.getElementById('vocabCount').textContent = vocabWords.length;
+    Array.from(list.querySelectorAll('.vocab-item')).forEach(el => el.remove());
+    if (!vocabWords.length) { empty.style.display = 'block'; return; }
+    empty.style.display = 'none';
+    vocabWords.forEach(({ word, lang, id }) => {
+      const item = document.createElement('div');
+      item.className = 'vocab-item';
+      item.innerHTML = `
+        <div class="vocab-item-left">
+          <div class="vocab-bullet"></div>
+          <div><div class="vocab-word">${word}</div><div class="vocab-lang-tag">${lang}</div></div>
+        </div>
+        <button class="vocab-del" onclick="removeVocabWord(${id})" title="Remove">×</button>`;
+      list.appendChild(item);
+    });
+  }
+
+  // ────────────────────────────────────────
+  //  INIT
+  // ────────────────────────────────────────
+  updateKeyIndicator();
+
+  // Pre-load TTS voices (some browsers need this early)
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.getVoices();
+    window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+  }
+
+  // Auto-open settings on first visit
+  if (!getApiKey()) setTimeout(openSettings, 700);
+</script>
+
+</body>
+</html>
